@@ -22,6 +22,18 @@
     <h2>家長設定</h2>
 
     <label class="fld">
+      <span>怎麼唸</span>
+      <select id="modeSel">
+        <option value="sym">唸符號：ㄅ</option>
+        <option value="both">符號＋語詞：ㄅ，爸爸</option>
+        <option value="char">唸本音的字：玻</option>
+      </select>
+    </label>
+    <p class="dim small" style="margin:-.3rem 0 .9rem">
+      哪一種聽起來像老師唸的，換換看用耳朵決定。下面可以試聽。
+    </p>
+
+    <label class="fld">
       <span>發音</span>
       <select id="voiceSel"></select>
     </label>
@@ -29,7 +41,14 @@
       <span>語速 <b id="rateVal">0.85</b></span>
       <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="0.85">
     </label>
-    <button type="button" id="testVoice" class="btn ghost">🔊 試聽「爸爸」</button>
+    <p class="dim small" style="margin:.2rem 0 .4rem">試聽：</p>
+    <div class="btnrow" id="testRow" style="margin-top:0; justify-content:flex-start">
+      <button type="button" class="btn ghost" data-test="ㄅ">🔊 ㄅ</button>
+      <button type="button" class="btn ghost" data-test="ㄉ">🔊 ㄉ</button>
+      <button type="button" class="btn ghost" data-test="ㄋ">🔊 ㄋ</button>
+      <button type="button" class="btn ghost" data-test="ㄚ">🔊 ㄚ</button>
+      <button type="button" class="btn ghost" data-test="ㄥ">🔊 ㄥ</button>
+    </div>
 
     <h3>需要複習的</h3>
     <p class="dim" id="reviewHint">還沒有紀錄。答錯的會累積在這裡。</p>

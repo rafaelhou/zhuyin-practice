@@ -55,13 +55,14 @@
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* 預設只開前兩組（八個符號）。剛開始學的孩子，這樣選項才不會全是沒看過的東西。 */
-  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.85 });
+  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.85, mode: 'sym' });
   var stats = load(KEY_STAT, {});     // sym -> {r: 對, w: 錯}
   var known = load(KEY_KNOWN, {});    // sym -> true（孩子自己按「我記得了」）
 
   if (!cfg.groups || !cfg.groups.length) cfg.groups = [0];
   window.Speech.cfg.rate = cfg.rate || 0.85;
   window.Speech.cfg.voice = cfg.voice || '';
+  window.Speech.cfg.mode = cfg.mode || 'sym';
 
   function mark(sym, ok) {
     var s = stats[sym] || { r: 0, w: 0 };
@@ -711,7 +712,19 @@
     document.getElementById('rateVal').textContent = e.target.value;
     save(KEY_CFG, cfg);
   });
-  document.getElementById('testVoice').addEventListener('click', function () { window.Speech.say('爸爸'); });
+  var modeSel = document.getElementById('modeSel');
+  modeSel.value = cfg.mode || 'sym';
+  modeSel.addEventListener('change', function (e) {
+    cfg.mode = e.target.value;
+    window.Speech.cfg.mode = cfg.mode;
+    save(KEY_CFG, cfg);
+    window.Speech.saySym('ㄅ');          // 換了就立刻唸一次，不用再去按試聽
+  });
+
+  document.getElementById('testRow').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-test]');
+    if (b) window.Speech.saySym(b.dataset.test);
+  });
   document.getElementById('clearAll').addEventListener('click', function () {
     if (!confirm('要清掉所有練習紀錄嗎？「學到哪裡了」的設定會留著。')) return;
     stats = {}; known = {};

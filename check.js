@@ -182,9 +182,13 @@ var T = (function () {
             if (!spk) issues.push({ kind: '聽力題沒有喇叭', ask: ask });
             else if (!said.length) issues.push({ kind: '按了喇叭卻沒發音', ask: ask });
           }
-          said.forEach(function (s) {
-            if (/[ㄅ-ㄩ]/.test(s)) issues.push({ kind: '唸了注音符號（唸不準）', ask: ask, said: s });
-          });
+          /* 沒有語音的裝置，喇叭會改成把字寫出來。那段文字**不能是答案本身**，
+             否則等於直接把正解印在題目上。（唸什麼是另一回事，見 speech.js 的 mode） */
+          if (spk) {
+            var shown = (spk.textContent || '').trim();
+            if (shown && vals.indexOf(shown) >= 0)
+              issues.push({ kind: '喇叭的備援文字洩漏答案', ask: ask, shown: shown });
+          }
 
           opts[0].click();
           var rights = $$('.opt.right');
