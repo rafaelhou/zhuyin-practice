@@ -1,7 +1,10 @@
-/* 發音 —— 瀏覽器內建的語音合成（Web Speech API）
+/* 發音 —— 教育部錄音為主，語音合成為輔
    ─────────────────────────────────────────────────────────────
-   為什麼不放音檔：37 個符號 ×（本音＋代表詞）＋ 30 個拼讀字＋四聲，
-   要錄一百多個檔案；而且孩子念錯的字千奇百怪，用合成才能隨時加題目。
+   37 個符號用**教育部錄的真人讀音**（audio/*.wav，CC BY 4.0，
+   見 build/convert-audio.js）。那就是標準唸法，不必去猜合成語音唸成什麼。
+
+   其餘的還是得靠合成：代表詞（爸爸）、拼出來的字（爸）、四聲的字。
+   這些是漢字，合成唸得準，而且加新題目不用再去錄音。
 
    兩個實測過的坑：
    1. 注音符號本身（'ㄅ'）**唸得出聲音**——量過 utterance 從 start 到 end
@@ -23,7 +26,7 @@
   'use strict';
 
   var voices = [];
-  var cfg = { voice: '', rate: 0.85, mode: 'sym' };
+  var cfg = { voice: '', rate: 0.85, mode: 'moe' };
   var listeners = [];
 
   function isZh(v) { return /^zh/i.test(v.lang); }
@@ -81,7 +84,33 @@
     }
   }
 
+  /* 教育部錄的真人讀音（audio/<碼點>.wav，見 build/convert-audio.js）。
+     這是預設，因為它就是標準讀音，不必去猜合成語音把符號唸成什麼。
+     只有 37 個符號有錄音；代表詞、拼出來的字、四聲那些還是得靠合成。 */
+  var clips = {};
+  function playClip(sym, opt) {
+    var cp = sym.charCodeAt(0).toString(16);
+    var a = clips[cp];
+    if (!a) {
+      a = clips[cp] = new Audio('audio/' + cp + '.wav');
+      a.preload = 'auto';
+    }
+    try {
+      a.currentTime = 0;
+      a.playbackRate = Math.max(0.5, Math.min(1.4, (opt && opt.rate) || cfg.rate + 0.15));
+      var p = a.play();
+      /* 檔案不在、或瀏覽器擋自動播放時退回合成語音，不要靜靜地沒聲音 */
+      if (p && p.catch) p.catch(function () { say(symText(sym), opt); });
+      return true;
+    } catch (e) {
+      return say(symText(sym), opt);
+    }
+  }
+
   function saySym(sym, opt) {
+    var d = window.SYM_MAP && window.SYM_MAP[sym];
+    if (!d) return false;
+    if (cfg.mode === 'moe') return playClip(sym, opt);
     var t = symText(sym);
     if (!t) return false;
     return say(t, opt);
@@ -99,7 +128,13 @@
     voices: function () { return zhVoices(); },
     cfg: cfg,
     onVoices: function (f) { listeners.push(f); f(); },
-    cancel: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+    /* 音檔也要一起停：只 cancel 語音合成的話，切換畫面時錄音還會繼續播 */
+    cancel: function () {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      for (var k in clips) if (clips.hasOwnProperty(k)) {
+        try { clips[k].pause(); clips[k].currentTime = 0; } catch (e) {}
+      }
+    }
   };
 
   if ('speechSynthesis' in window) {

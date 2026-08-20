@@ -24,13 +24,15 @@
     <label class="fld">
       <span>怎麼唸</span>
       <select id="modeSel">
-        <option value="sym">唸符號：ㄅ</option>
-        <option value="both">符號＋語詞：ㄅ，爸爸</option>
-        <option value="char">唸本音的字：玻</option>
+        <option value="moe">教育部錄音（真人）</option>
+        <option value="sym">電腦唸：ㄅ</option>
+        <option value="both">電腦唸：ㄅ，爸爸</option>
+        <option value="char">電腦唸本音字：玻</option>
       </select>
     </label>
     <p class="dim small" style="margin:-.3rem 0 .9rem">
-      哪一種聽起來像老師唸的，換換看用耳朵決定。下面可以試聽。
+      預設是<b>教育部錄的真人讀音</b>，那就是標準唸法。
+      下面可以試聽，覺得不對再換成電腦唸的。
     </p>
 
     <label class="fld">
@@ -66,11 +68,13 @@
          答錯會告訴他差在哪裡。</p>
       <p><b>拼拼看</b>與<b>第幾聲</b>要學過韻符（ㄚㄛㄜㄝ 那組）才會打開，
          因為在那之前根本拼不出東西來。</p>
-      <p>發音用瀏覽器內建的語音合成，<b>需要連網</b>。注音符號本身唸不出來，
-         所以唸的是本音最接近的字（ㄅ 唸「玻」、ㄉ 唸「得」）。
-         沒有聲音的話，先在上面換一個發音再試聽。</p>
-      <p>這個站只練「認」跟「聽」，<b>不教怎麼寫</b>——筆順還是要用紙筆練，
-         螢幕上比劃取代不了握筆。</p>
+      <p><b>怎麼寫</b>用的是教育部公布的筆順，一筆一筆演給他看，
+         然後讓他照著描。描的時候會檢查<b>起筆的位置</b>與<b>走的方向</b>——
+         這一關要練的是筆順，不是寫得漂不漂亮，所以判定放得很寬。
+         真正的握筆還是得用紙筆，螢幕取代不了。</p>
+      <p>符號的讀音是<b>教育部錄的真人發音</b>，那就是標準唸法。
+         代表詞、拼出來的字、四聲那些沒有錄音，用瀏覽器的語音合成唸，
+         這部分<b>需要連網</b>。上面可以換成電腦唸的版本並試聽。</p>
       <p>紀錄只存在這台裝置，不需要帳號、不會上傳。</p>
     </div>
   </div>
@@ -79,9 +83,15 @@
 <footer>
   <p id="counter" class="counter" hidden>本站累計瀏覽 <strong id="view-count">–</strong> 次</p>
   <p class="small">爸爸自己做的練習工具，非官方教材。符號順序依國語首冊。</p>
+  <p class="small">
+    筆順與讀音採用「2017 © 教育部，國語注音符號手冊-開放部件」，
+    依 <a href="https://creativecommons.org/licenses/by/4.0/deed.zh_TW" target="_blank" rel="noopener">創用 CC 姓名標示 4.0 國際</a> 授權使用。
+  </p>
 </footer>
 
 <script src="data.js"></script>
+<script src="strokes.js"></script>
 <script src="speech.js"></script>
+<script src="write.js"></script>
 <script src="app.js"></script>
 <script src="counter.js"></script>

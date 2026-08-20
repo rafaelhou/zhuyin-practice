@@ -55,14 +55,14 @@
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* 預設只開前兩組（八個符號）。剛開始學的孩子，這樣選項才不會全是沒看過的東西。 */
-  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.85, mode: 'sym' });
+  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.85, mode: 'moe' });
   var stats = load(KEY_STAT, {});     // sym -> {r: 對, w: 錯}
   var known = load(KEY_KNOWN, {});    // sym -> true（孩子自己按「我記得了」）
 
   if (!cfg.groups || !cfg.groups.length) cfg.groups = [0];
   window.Speech.cfg.rate = cfg.rate || 0.85;
   window.Speech.cfg.voice = cfg.voice || '';
-  window.Speech.cfg.mode = cfg.mode || 'sym';
+  window.Speech.cfg.mode = cfg.mode || 'moe';
 
   function mark(sym, ok) {
     var s = stats[sym] || { r: 0, w: 0 };
@@ -93,6 +93,9 @@
     }
     switch (id) {
       case 'learn':  return true;
+      /* 筆順資料是外部檔（strokes.js），沒載到就不要讓孩子點進去看空白 */
+      case 'write':  return n >= 1 && !!window.STROKES &&
+                            activeSyms().some(function (d) { return window.STROKES[d.s]; });
       case 'listen':
       case 'pic':    return n >= 2;
       case 'look':   return pairOK(LOOKALIKE);
@@ -140,6 +143,8 @@
   function go(v) {
     view = v;
     window.Speech.cancel();
+    /* 離開「怎麼寫」時要把筆順動畫停掉，不然回首頁後它還在背景跑計時器 */
+    if (wq && wq.stopPlay) { wq.stopPlay(); wq.stopPlay = null; }
     render();
     window.scrollTo(0, 0);
   }
@@ -152,6 +157,7 @@
     var g = GAMES.filter(function (x) { return x.id === view; })[0];
     barTitle.textContent = g ? g.name : 'ㄅㄆㄇ 練習場';
     if (view === 'learn') return renderLearn();
+    if (view === 'write') return startWrite();
     startQuiz(view);
   }
 
@@ -659,6 +665,117 @@
     };
   }
 
+  // ══════════════ 怎麼寫：看筆順 → 自己描 ══════════════
+  var WRITE_ROUND = 5;
+  var wq = null;   // {syms, i, stage, tracer, cancel}
+
+  function startWrite() {
+    var pool = activeSyms().filter(function (d) { return window.STROKES && window.STROKES[d.s]; });
+    if (!pool.length) { go('home'); return; }
+    wq = { syms: shuffle(pool).slice(0, WRITE_ROUND), i: 0, cancel: null };
+    renderWrite();
+  }
+
+  function renderWrite() {
+    if (wq.i >= wq.syms.length) return renderWriteResult();
+    var d = wq.syms[wq.i];
+    var n = window.STROKES[d.s].length;
+
+    app.innerHTML =
+      '<div class="prog"><div class="bar-track"><div class="bar-fill" style="width:' +
+        Math.round(wq.i / wq.syms.length * 100) + '%"></div></div>' +
+        '<span class="cnt">' + (wq.i + 1) + ' / ' + wq.syms.length + '</span></div>' +
+      '<p class="wsym">' + esc(d.s) + '<small>' + n + ' 畫</small></p>' +
+      '<div class="wstage" id="wstage"></div>' +
+      '<p class="wtip" id="wtip">看一次它怎麼寫</p>' +
+      '<div class="btnrow">' +
+        '<button type="button" class="btn ghost" id="wreplay">🔁 再看一次</button>' +
+        '<button type="button" class="btn" id="wgo">✏️ 換我寫</button>' +
+      '</div>';
+
+    var stage = window.Write.makeStage(d.s);
+    document.getElementById('wstage').appendChild(stage.svg);
+    wq.stage = stage;
+
+    var tip = document.getElementById('wtip');
+    var replay = document.getElementById('wreplay');
+    var goBtn = document.getElementById('wgo');
+
+    /* 播放整個字的筆順。stopPlay 是總開關——animate 的 cancel 只管當下那一筆，
+       筆與筆之間還有一個 setTimeout，不擋掉的話「跳過動畫」會有殘影繼續冒出來。 */
+    function playAll(cb) {
+      if (wq.stopPlay) wq.stopPlay();
+      stage.done.innerHTML = ''; stage.active.innerHTML = ''; stage.hint.innerHTML = '';
+      var k = 0, stopped = false, timer = null;
+      wq.stopPlay = function () {
+        stopped = true;
+        if (timer) clearTimeout(timer);
+        if (wq.cancel) { wq.cancel(); wq.cancel = null; }
+      };
+      (function step() {
+        if (stopped) return;
+        if (k >= n) { wq.cancel = null; if (cb) cb(); return; }
+        window.Write.showStart(stage, k);
+        wq.cancel = window.Write.animate(stage, k, 1.15, function () {
+          if (stopped) return;
+          stage.hint.innerHTML = '';
+          k++;
+          timer = setTimeout(step, 220);
+        });
+      })();
+    }
+
+    replay.addEventListener('click', function () {
+      tip.className = 'wtip'; tip.textContent = '看一次它怎麼寫';
+      playAll(function () { tip.textContent = '換你寫寫看'; });
+    });
+
+    /* 不鎖這顆按鈕：孩子可能已經會了，不該逼他把動畫看完 */
+    goBtn.addEventListener('click', function () { beginTrace(d, stage, tip, replay, goBtn); });
+
+    window.Speech.saySym(d.s);
+    playAll(function () { tip.textContent = '換你寫寫看'; });
+  }
+
+  function beginTrace(d, stage, tip, replay, goBtn) {
+    if (wq.stopPlay) { wq.stopPlay(); wq.stopPlay = null; }
+    stage.done.innerHTML = ''; stage.active.innerHTML = ''; stage.hint.innerHTML = '';
+    goBtn.disabled = true;
+    replay.textContent = '🔁 先看一次';
+
+    wq.tracer = window.Write.trace(stage, {
+      onStroke: function (i, total) {
+        tip.className = 'wtip';
+        tip.innerHTML = '從 <span class="num">' + (i + 1) + '</span> 開始，用手指描過去' +
+                        (total > 1 ? '（第 ' + (i + 1) + ' 畫，共 ' + total + ' 畫）' : '');
+      },
+      onMiss: function (why) {
+        tip.className = 'wtip oops';
+        tip.textContent = why === 'start' ? '要從閃爍的點開始喔' : '沒有描完，再試一次';
+      },
+      onDone: function () {
+        tip.className = 'wtip good';
+        tip.textContent = '✨ 寫好了！';
+        mark(d.s, true);
+        setTimeout(function () { wq.i++; renderWrite(); window.scrollTo(0, 0); }, 900);
+      }
+    });
+  }
+
+  function renderWriteResult() {
+    app.innerHTML =
+      '<div class="result"><div class="big">✏️</div>' +
+        '<div class="score">' + wq.syms.length + ' 個字都寫過了</div>' +
+        '<p class="dim">' + wq.syms.map(function (d) { return d.s; }).join('、') + '</p>' +
+      '</div>' +
+      '<div class="btnrow">' +
+        '<button type="button" class="btn" id="wagain">再練幾個</button>' +
+        '<button type="button" class="btn ghost" id="whome">換一個遊戲</button>' +
+      '</div>';
+    document.getElementById('wagain').addEventListener('click', function () { startWrite(); window.scrollTo(0, 0); });
+    document.getElementById('whome').addEventListener('click', function () { go('home'); });
+  }
+
   // ══════════════ 家長設定 ══════════════
   var panel = document.getElementById('panel');
   document.getElementById('teacher').addEventListener('click', function () {
@@ -713,7 +830,7 @@
     save(KEY_CFG, cfg);
   });
   var modeSel = document.getElementById('modeSel');
-  modeSel.value = cfg.mode || 'sym';
+  modeSel.value = cfg.mode || 'moe';
   modeSel.addEventListener('change', function (e) {
     cfg.mode = e.target.value;
     window.Speech.cfg.mode = cfg.mode;

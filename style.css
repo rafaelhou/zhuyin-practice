@@ -232,6 +232,55 @@ main { max-width: 780px; margin: 0 auto; padding: 1rem .9rem 2.5rem; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btnrow { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.2rem; }
 
+/* ── 怎麼寫：筆順與描寫 ── */
+.wstage {
+  width: 17rem; max-width: 78vw; margin: 0 auto 1rem;
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--r);
+  padding: .5rem;
+}
+.wsvg { width: 100%; height: auto; display: block; touch-action: none; }
+
+.wgrid-box  { fill: none; stroke: #e2f0ea; stroke-width: 6; }
+.wgrid-line { stroke: #e8f3ef; stroke-width: 5; stroke-dasharray: 26 22; }
+
+.wghost path  { fill: #eef5f2; }              /* 還沒寫的，淡淡的底 */
+.wdone  path  { fill: var(--brand-d); }        /* 寫好的 */
+.wtarget      { fill: #bfe0d5; }               /* 現在要寫的這一筆 */
+.wgrow        { stroke: var(--brand-d); }      /* 動畫中長出來的線 */
+.wink {
+  fill: none; stroke: var(--brand2); stroke-width: 22;
+  stroke-linecap: round; stroke-linejoin: round; opacity: .75;
+}
+
+.wstart {
+  fill: var(--brand2); opacity: .9;
+  animation: wpulse 1.1s ease-in-out infinite;
+  transform-box: fill-box; transform-origin: center;
+}
+@keyframes wpulse { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.22); opacity: .6; } }
+.wstartn {
+  fill: #fff; font-size: 46px; font-weight: 800; text-anchor: middle;
+  font-family: system-ui, sans-serif; pointer-events: none;
+}
+
+.wtip {
+  text-align: center; font-weight: 700; min-height: 2.6rem;
+  display: flex; align-items: center; justify-content: center; gap: .3rem;
+}
+.wtip .num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: var(--brand2); color: #fff; font-size: .95rem;
+}
+.wtip.good { color: var(--ok); }
+.wtip.oops { color: var(--bad); }
+
+.wsym {
+  text-align: center; font-family: var(--zy-font); font-weight: 700;
+  font-size: 1.6rem; color: var(--brand-d); margin-bottom: .2rem;
+}
+.wsym small { font-family: inherit; font-size: .6em; color: var(--muted); font-weight: 500; margin-left: .4rem; }
+
 /* ── 家長設定 ── */
 .panel {
   position: fixed; inset: 0; z-index: 50;
