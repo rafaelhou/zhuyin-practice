@@ -1,0 +1,68 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, follow">
+<title>ㄅㄆㄇ 練習場 · 認識注音符號</title>
+<meta name="description" content="給幼兒園大班的注音符號練習：37 個符號的認讀與發音、聽音找符號、看圖找開頭的音、容易搞混的形近與音近符號、兩個符號拼成一個字、四聲分辨。可以選「學到哪一組」，題目只會出學過的。不需帳號，紀錄只存在本機。">
+<meta name="theme-color" content="#19a184">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+
+<header class="bar">
+  <button type="button" id="back" class="icobtn" hidden aria-label="回上一頁">←</button>
+  <h1 id="barTitle">ㄅㄆㄇ 練習場</h1>
+  <button type="button" id="teacher" class="icobtn" aria-label="家長設定">👩‍🏫</button>
+</header>
+
+<main id="app"></main>
+
+<!-- 家長設定 -->
+<div id="panel" class="panel" hidden>
+  <div class="sheet">
+    <button type="button" id="closePanel" class="icobtn close" aria-label="關閉">✕</button>
+    <h2>家長設定</h2>
+
+    <label class="fld">
+      <span>發音</span>
+      <select id="voiceSel"></select>
+    </label>
+    <label class="fld">
+      <span>語速 <b id="rateVal">0.85</b></span>
+      <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="0.85">
+    </label>
+    <button type="button" id="testVoice" class="btn ghost">🔊 試聽「爸爸」</button>
+
+    <h3>需要複習的</h3>
+    <p class="dim" id="reviewHint">還沒有紀錄。答錯的會累積在這裡。</p>
+    <div id="reviewList" class="review"></div>
+
+    <button type="button" id="clearAll" class="btn ghost danger" style="margin-top:1.2rem">清除所有練習紀錄</button>
+
+    <div class="about">
+      <p><b>怎麼用這個站</b></p>
+      <p>首頁最上面那排「<b>學到哪裡了</b>」是重點：點亮老師教過的那幾組，
+         底下所有遊戲就只會出這些符號。孩子課本才教到 ㄅㄆㄇㄈ，
+         題目跳出 ㄕ 只會讓他覺得自己很笨。預設開前兩組。</p>
+      <p>選項不是亂配的。<b>長得好像</b>收的是 ㄅ／ㄉ、ㄋ／ㄣ、ㄛ／ㄜ 這種差一撇一豎的；
+         <b>聽起來好像</b>收的是 ㄢ／ㄤ、ㄣ／ㄥ、ㄓ／ㄗ 這種前後鼻音與捲舌。
+         答錯會告訴他差在哪裡。</p>
+      <p><b>拼拼看</b>與<b>第幾聲</b>要學過韻符（ㄚㄛㄜㄝ 那組）才會打開，
+         因為在那之前根本拼不出東西來。</p>
+      <p>發音用瀏覽器內建的語音合成，<b>需要連網</b>。注音符號本身唸不出來，
+         所以唸的是本音最接近的字（ㄅ 唸「玻」、ㄉ 唸「得」）。
+         沒有聲音的話，先在上面換一個發音再試聽。</p>
+      <p>這個站只練「認」跟「聽」，<b>不教怎麼寫</b>——筆順還是要用紙筆練，
+         螢幕上比劃取代不了握筆。</p>
+      <p>紀錄只存在這台裝置，不需要帳號、不會上傳。</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p id="counter" class="counter" hidden>本站累計瀏覽 <strong id="view-count">–</strong> 次</p>
+  <p class="small">爸爸自己做的練習工具，非官方教材。符號順序依國語首冊。</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="speech.js"></script>
+<script src="app.js"></script>
+<script src="counter.js"></script>

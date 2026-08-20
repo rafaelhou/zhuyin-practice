@@ -1,0 +1,273 @@
+:root {
+  --bg:     #f2faf7;
+  --card:   #ffffff;
+  --ink:    #26312e;
+  --ink2:   #4d5b57;
+  --muted:  #86948f;
+  --line:   #d9ece5;
+  --brand:  #19a184;
+  --brand-d:#137a64;
+  --brand2: #e07a3f;
+  --ok:     #3fa34d;
+  --ok-bg:  #e7f6e9;
+  --bad:    #e05252;
+  --bad-bg: #fdeceb;
+  --r: 18px;
+  /* 注音符號專用字型堆疊：這幾套一定含 ㄅㄆㄇ 字符，
+     排在通用中文字型前面，避免落到沒有注音字符的字型而顯示成方框。 */
+  --zy-font: "Microsoft JhengHei", "PingFang TC", "Heiti TC", "Noto Sans TC",
+             "Noto Sans CJK TC", "Source Han Sans TC", sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system,
+               BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+/* ── 頂列 ── */
+.bar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: .5rem;
+  padding: .55rem .8rem;
+  background: var(--brand); color: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,.12);
+}
+.bar h1 { flex: 1; margin: 0; font-size: 1.12rem; font-weight: 800; text-align: center; }
+.icobtn {
+  width: 2.6rem; height: 2.6rem; flex: 0 0 auto;
+  border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.2); color: #fff;
+  font-size: 1.2rem; cursor: pointer;
+}
+.icobtn:hover { background: rgba(255,255,255,.34); }
+.icobtn[hidden] { visibility: hidden; display: block; }
+
+main { max-width: 780px; margin: 0 auto; padding: 1rem .9rem 2.5rem; }
+
+.lead { color: var(--ink2); margin: .2rem 0 1rem; }
+.dim { color: var(--muted); }
+.small { font-size: .85rem; }
+.center { text-align: center; }
+
+/* ── 磚塊選單 ── */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; }
+
+.tile {
+  display: flex; flex-direction: column; align-items: center; gap: .15rem;
+  padding: 1.1rem .7rem;
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--r);
+  cursor: pointer; font: inherit; color: inherit; text-align: center;
+  transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+.tile:hover { transform: translateY(-3px); border-color: var(--brand); box-shadow: 0 6px 18px rgba(25,161,132,.18); }
+.tile.locked { opacity: .55; }
+.tile.locked:hover { transform: none; border-color: var(--line); box-shadow: none; }
+.tico { font-size: 2.4rem; line-height: 1.1; }
+.tname { font-weight: 800; font-size: 1.05rem; }
+.tsub { font-size: .84rem; color: var(--muted); line-height: 1.5; }
+.tlock { font-size: .76rem; color: var(--brand2); font-weight: 600; }
+
+.warn {
+  background: #fff4e0; border: 2px solid #f0c078; border-radius: 12px;
+  padding: .7rem .9rem; margin-bottom: 1rem; font-size: .9rem; line-height: 1.7;
+}
+.warn b { color: #b8722a; }
+
+/* ── 學到哪裡了：組別選擇 ── */
+.scope { margin: 0 0 1.4rem; }
+.scope h2 { font-size: 1rem; margin: 0 0 .1rem; font-weight: 800; }
+.scope .anote { color: var(--muted); font-size: .86rem; margin: 0 0 .6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+.chip {
+  font: inherit; font-family: var(--zy-font); font-weight: 700;
+  padding: .42rem .7rem; border-radius: 999px; cursor: pointer;
+  background: var(--card); color: var(--muted);
+  border: 2px solid var(--line);
+  letter-spacing: .06em;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+.chip:hover { border-color: var(--brand); }
+.scope .acts { margin-top: .55rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+.scope .acts .btn { padding: .3rem .8rem; font-size: .84rem; }
+
+/* ── 大符號 ── */
+.sym {
+  font-family: var(--zy-font);
+  font-weight: 700; line-height: 1;
+  display: inline-block;
+}
+.stage {
+  display: flex; flex-direction: column; align-items: center; gap: .3rem;
+  margin: .4rem auto 1.2rem;
+}
+.stage .sym { font-size: 7rem; color: var(--brand-d); }
+.stage.small .sym { font-size: 4.6rem; }
+
+/* ── 注音串（代表詞的注音，把該符號染色）── */
+.zy {
+  font-family: var(--zy-font);
+  letter-spacing: .1em; font-size: 1.15rem; color: var(--ink2);
+}
+.zy b { color: var(--brand); font-weight: 800; }
+.zy.big { font-size: 2.4rem; letter-spacing: .12em; }
+
+/* ── 圖鑑卡 ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .6rem; }
+.card {
+  display: flex; flex-direction: column; align-items: center; gap: .1rem;
+  padding: .7rem .3rem .55rem;
+  background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+  cursor: pointer; font: inherit; color: inherit; position: relative;
+  transition: transform .12s, border-color .12s;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--brand); }
+.card .sym { font-size: 2.5rem; color: var(--brand-d); }
+.card .cw { font-size: .82rem; color: var(--muted); }
+.card .cp { font-size: 1.15rem; line-height: 1.2; }
+.card.known::after {
+  content: '✓'; position: absolute; top: .25rem; right: .35rem;
+  color: var(--ok); font-weight: 800; font-size: .85rem;
+}
+.card.weak { border-color: #f0b7b7; background: #fffafa; }
+.card.weak::after { content: '·'; color: var(--bad); font-size: 1.6rem; line-height: .6; top: .35rem; }
+
+/* 單張詳細 */
+.detail {
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--r);
+  padding: 1.4rem 1rem 1.1rem; text-align: center; margin-bottom: 1rem;
+}
+.detail .pic { font-size: 3.6rem; line-height: 1.1; }
+.detail .wname { font-size: 1.5rem; font-weight: 800; margin-top: .2rem; }
+.detail .kind {
+  display: inline-block; margin-top: .5rem; padding: .12rem .6rem;
+  border-radius: 999px; font-size: .78rem; font-weight: 700;
+  background: #eaf6f2; color: var(--brand-d);
+}
+.detail .note { color: var(--muted); font-size: .84rem; margin: .5rem 0 0; }
+
+.navrow { display: flex; gap: .5rem; align-items: center; justify-content: center; margin-bottom: 1.2rem; }
+.navrow .pos { color: var(--muted); font-size: .88rem; min-width: 4.5rem; text-align: center; }
+
+/* ── 題目 ── */
+.ask { text-align: center; font-size: 1.1rem; font-weight: 700; margin: .2rem 0 1rem; }
+.ask .tgt { color: var(--brand); font-family: var(--zy-font); font-size: 1.3em; }
+
+.qpic { font-size: 5rem; text-align: center; line-height: 1.15; margin: .3rem 0 .2rem; }
+.qword { text-align: center; font-size: 1.3rem; font-weight: 800; margin-bottom: 1rem; }
+
+.speaker {
+  display: flex; align-items: center; justify-content: center; gap: .45rem;
+  width: 8.5rem; height: 8.5rem; margin: 0 auto 1.2rem;
+  border-radius: 50%; border: 3px solid var(--brand);
+  background: var(--card); color: var(--brand-d);
+  font: inherit; font-size: 3rem; cursor: pointer;
+  transition: transform .12s, background .12s;
+}
+.speaker:hover { transform: scale(1.04); background: #eaf6f2; }
+.speaker.playing { animation: pulse .7s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.speaker .txt { font-family: var(--zy-font); font-size: 2.6rem; font-weight: 800; }
+
+.opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; }
+.opts.four { grid-template-columns: repeat(2, 1fr); }
+.opts.three { grid-template-columns: repeat(3, 1fr); }
+.opt {
+  padding: 1rem .5rem;
+  background: var(--card); border: 3px solid var(--line); border-radius: var(--r);
+  cursor: pointer; font: inherit; color: inherit; text-align: center;
+  transition: transform .1s, border-color .12s, background .12s;
+}
+.opt:hover:not(.done) { transform: translateY(-2px); border-color: var(--brand); }
+.opt .sym { font-size: 3.4rem; color: var(--brand-d); }
+.opt .pic { font-size: 3rem; line-height: 1.2; }
+.opt .zy { font-size: 2rem; }
+.opt .lbl { font-size: .95rem; color: var(--muted); display: block; }
+.opt.right { border-color: var(--ok); background: var(--ok-bg); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.opt.done { cursor: default; }
+
+/* 回饋 */
+.fb {
+  margin-top: 1.1rem; padding: .8rem 1rem; border-radius: 14px;
+  text-align: center; font-weight: 700; line-height: 1.7;
+}
+.fb.right { background: var(--ok-bg); color: #2b7a37; }
+.fb.wrong { background: var(--bad-bg); color: #b83c3c; }
+.fb .tip { display: block; font-weight: 500; font-size: .9rem; margin-top: .2rem; color: var(--ink2); }
+.fb .sym { font-size: 1.4em; }
+
+/* 進度 */
+.prog { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+.bar-track { flex: 1; height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--brand); border-radius: 999px; transition: width .3s; }
+.prog .cnt { font-size: .85rem; color: var(--muted); min-width: 3.2rem; text-align: right; }
+
+/* 結算 */
+.result { text-align: center; padding: 1.6rem 1rem; background: var(--card); border: 2px solid var(--line); border-radius: var(--r); }
+.result .big { font-size: 3.4rem; line-height: 1.2; }
+.result .score { font-size: 1.5rem; font-weight: 800; margin: .3rem 0; }
+.result .miss { margin-top: .9rem; font-size: .92rem; color: var(--ink2); }
+.result .miss .sym { font-size: 1.5rem; color: var(--bad); margin: 0 .15rem; }
+
+/* 按鈕 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  padding: .6rem 1.2rem; border-radius: 999px; border: 2px solid var(--brand);
+  background: var(--brand); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.btn:hover { background: var(--brand-d); border-color: var(--brand-d); }
+.btn.ghost { background: transparent; color: var(--brand-d); }
+.btn.ghost:hover { background: #eaf6f2; }
+.btn.danger { border-color: #e0a0a0; color: #b83c3c; }
+.btn.danger:hover { background: var(--bad-bg); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btnrow { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.2rem; }
+
+/* ── 家長設定 ── */
+.panel {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(20,30,28,.45);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+/* hidden 屬性的預設樣式是 display:none，但上面這條 class 特異性比較高，
+   會把它蓋掉 —— 少了這一行，家長設定面板一進站就整片蓋在首頁上。 */
+.panel[hidden] { display: none; }
+.panel .sheet {
+  position: relative; width: 100%; max-width: 560px; max-height: 86vh; overflow: auto;
+  background: var(--card); border-radius: 20px 20px 0 0; padding: 1.3rem 1.1rem 2rem;
+}
+.panel h2 { margin: 0 0 .8rem; font-size: 1.15rem; }
+.panel h3 { margin: 1.4rem 0 .4rem; font-size: .95rem; color: var(--ink2); }
+.panel .close { position: absolute; top: .6rem; right: .7rem; background: var(--line); color: var(--ink2); }
+.fld { display: flex; align-items: center; gap: .7rem; margin-bottom: .7rem; }
+.fld > span { flex: 0 0 5.5rem; font-size: .9rem; color: var(--ink2); }
+.fld select, .fld input[type=range] { flex: 1; min-width: 0; }
+.fld select { padding: .4rem; border: 2px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+.review { display: flex; flex-wrap: wrap; gap: .4rem; }
+.review .r {
+  font-family: var(--zy-font); font-weight: 800; font-size: 1.3rem;
+  padding: .2rem .6rem; border-radius: 10px; background: var(--bad-bg); color: #b83c3c;
+}
+.review .r small { font-size: .62rem; font-family: inherit; color: var(--muted); margin-left: .2rem; }
+.about { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .88rem; color: var(--ink2); line-height: 1.8; }
+.about p { margin: 0 0 .6rem; }
+
+footer { text-align: center; padding: 1.5rem .9rem 2.5rem; color: var(--muted); font-size: .85rem; }
+footer p { margin: .2rem 0; }
+.counter strong { color: var(--brand-d); }
+
+@media (max-width: 420px) {
+  .stage .sym { font-size: 5.6rem; }
+  .opt .sym { font-size: 2.9rem; }
+  .speaker { width: 7.2rem; height: 7.2rem; font-size: 2.5rem; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+}

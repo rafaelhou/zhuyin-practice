@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#19a184"/>
+  <!-- ㄅ：用系統的中文字型畫，注音符號在 JhengHei／PingFang／Noto TC 都有 -->
+  <text x="32" y="46" font-family="Microsoft JhengHei, PingFang TC, Heiti TC, Noto Sans TC, sans-serif"
+        font-size="42" font-weight="700" fill="#ffffff" text-anchor="middle">&#x3105;</text>
+</svg>
