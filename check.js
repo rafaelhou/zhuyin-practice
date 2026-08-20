@@ -109,11 +109,19 @@ var T = (function () {
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var spoken = [];
 
-  /* 攔截語音：測試才跑得快，也才驗得到「唸了什麼」 */
+  /* 攔截發音：測試才跑得快，也才驗得到「唸了什麼」。
+     兩條管道都要攔——符號走音檔（Audio）、其餘走語音合成。
+     音檔這邊攔 HTMLMediaElement.prototype.play 而不是 window.Audio，
+     因為 speech.js 會把 Audio 物件快取起來，攔建構函式的話，
+     測試開始前已經播過的那些符號就漏掉了。 */
   function hook() {
     if (window.__zySpeakHooked) return;
     window.__zySpeakHooked = true;
     speechSynthesis.speak = function (u) { spoken.push(u.text); };
+    HTMLMediaElement.prototype.play = function () {
+      spoken.push(this.getAttribute('src') || this.src || 'audio');
+      return Promise.resolve();
+    };
     window.alert = function () {};
   }
 

@@ -60,6 +60,13 @@
   var known = load(KEY_KNOWN, {});    // sym -> true（孩子自己按「我記得了」）
 
   if (!cfg.groups || !cfg.groups.length) cfg.groups = [0];
+
+  /* 一次性遷移：教育部錄音是後來才加的。
+     在那之前存下來的 mode 一定是合成語音的某一種，而那些選擇是在
+     「只有合成語音可選」的前提下做的——不遷移的話，已經開過這個站的人
+     重新整理仍然聽不到錄音，會以為新功能沒生效。他可以再自己改回去。 */
+  if (!cfg.v) { cfg.mode = 'moe'; cfg.v = 2; save(KEY_CFG, cfg); }
+
   window.Speech.cfg.rate = cfg.rate || 0.85;
   window.Speech.cfg.voice = cfg.voice || '';
   window.Speech.cfg.mode = cfg.mode || 'moe';
@@ -398,10 +405,23 @@
     if (okAnswer) quiz.score++;
     else if (q.missKey) quiz.missed.push(q.missKey);
 
+    /* 答完之後，選項變成「點了會唸」。
+       ㄇ／ㄈ 這種聽起來很像的，光是重播正確答案沒用——
+       要能來回點兩個比較，才聽得出差在哪裡。 */
+    var playable = 0;
+    Array.prototype.forEach.call(app.querySelectorAll('.opt'), function (o) {
+      var v = o.dataset.v;
+      if (!SYM_MAP[v]) return;
+      playable++;
+      o.classList.add('playable');
+      o.addEventListener('click', function () { window.Speech.saySym(v); });
+    });
+
     var fb = el('<div class="fb ' + (okAnswer ? 'right' : 'wrong') + '">' +
       (okAnswer ? '✨ 答對了！' : '再看一次 —— 是 <span class="sym">' + esc(q.answerLabel || q.answer) + '</span>') +
       (!okAnswer && q.tipWith ? '<span class="tip">' + esc(tipFor(q.answer, btn.dataset.v) || q.tip || '') + '</span>'
                               : (q.tip ? '<span class="tip">' + esc(q.tip) + '</span>' : '')) +
+      (!okAnswer && playable >= 2 ? '<span class="tip">👆 點下面的字可以再聽一次，兩個換著聽比較聽得出來</span>' : '') +
       '</div>');
     app.appendChild(fb);
 
