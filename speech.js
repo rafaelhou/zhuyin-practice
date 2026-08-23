@@ -26,7 +26,7 @@
   'use strict';
 
   var voices = [];
-  var cfg = { voice: '', rate: 0.85, mode: 'moe' };
+  var cfg = { voice: '', rate: 0.7, mode: 'moe' };
   var listeners = [];
 
   function isZh(v) { return /^zh/i.test(v.lang); }
@@ -97,7 +97,16 @@
     }
     try {
       a.currentTime = 0;
-      a.playbackRate = Math.max(0.5, Math.min(1.4, (opt && opt.rate) || cfg.rate + 0.15));
+      /* 直接照設定的速度放。原本這裡是 cfg.rate + 0.15，等於預設就用原速，
+         滑桿調慢也感覺不出來——那個 +0.15 是錯的。
+         preservesPitch 讓放慢之後音高不變，不然會變成低沉的怪腔。 */
+      /* 下限要跟滑桿的 min 一致（0.4）。原本這裡卡在 0.5，
+         滑桿拉到最慢也只會播 0.5 倍速——設定拉得到、實際卻做不到的落差最難察覺。 */
+      var r = Math.max(0.4, Math.min(1.3, (opt && opt.rate) || cfg.rate));
+      a.preservesPitch = true;
+      a.mozPreservesPitch = true;
+      a.webkitPreservesPitch = true;
+      a.playbackRate = r;
       var p = a.play();
       /* 檔案不在、或瀏覽器擋自動播放時退回合成語音，不要靜靜地沒聲音 */
       if (p && p.catch) p.catch(function () { say(symText(sym), opt); });

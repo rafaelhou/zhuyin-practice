@@ -55,19 +55,26 @@
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   /* 預設只開前兩組（八個符號）。剛開始學的孩子，這樣選項才不會全是沒看過的東西。 */
-  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.85, mode: 'moe' });
+  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.7, mode: 'moe' });
   var stats = load(KEY_STAT, {});     // sym -> {r: 對, w: 錯}
   var known = load(KEY_KNOWN, {});    // sym -> true（孩子自己按「我記得了」）
 
   if (!cfg.groups || !cfg.groups.length) cfg.groups = [0];
 
-  /* 一次性遷移：教育部錄音是後來才加的。
-     在那之前存下來的 mode 一定是合成語音的某一種，而那些選擇是在
-     「只有合成語音可選」的前提下做的——不遷移的話，已經開過這個站的人
-     重新整理仍然聽不到錄音，會以為新功能沒生效。他可以再自己改回去。 */
-  if (!cfg.v) { cfg.mode = 'moe'; cfg.v = 2; save(KEY_CFG, cfg); }
+  /* 一次性遷移。改動預設值時一定要想到「已經存過設定的人」——
+     不遷移的話他們重新整理仍是舊行為，會以為新功能沒生效。
+       v2：教育部錄音是後來才加的，舊設定的 mode 一定是合成語音的某一種，
+           而那是在「只有合成語音可選」的前提下做的選擇。
+       v3：語速預設從 0.85 調慢成 0.7。0.85 這個值其實沒真的被當成 0.85 用過——
+           播錄音那條路徑當時多加了 0.15，等於一直在用原速，所以直接改掉。 */
+  if (!cfg.v || cfg.v < 3) {
+    if (!cfg.v) cfg.mode = 'moe';
+    if (!cfg.rate || cfg.rate === 0.85) cfg.rate = 0.7;
+    cfg.v = 3;
+    save(KEY_CFG, cfg);
+  }
 
-  window.Speech.cfg.rate = cfg.rate || 0.85;
+  window.Speech.cfg.rate = cfg.rate || 0.7;
   window.Speech.cfg.voice = cfg.voice || '';
   window.Speech.cfg.mode = cfg.mode || 'moe';
 
@@ -841,14 +848,20 @@
   document.getElementById('voiceSel').addEventListener('change', function (e) {
     cfg.voice = e.target.value; window.Speech.cfg.voice = cfg.voice; save(KEY_CFG, cfg);
   });
+  /* 滑桿旁邊顯示文字而不是數字：「0.7」對家長沒有意義，「慢」有 */
+  function rateName(v) {
+    return v <= 0.5 ? '最慢' : v <= 0.65 ? '很慢' : v <= 0.8 ? '慢' : v <= 0.95 ? '正常' : '快';
+  }
   var rate = document.getElementById('rate');
-  rate.value = cfg.rate || 0.85;
-  document.getElementById('rateVal').textContent = rate.value;
+  rate.value = cfg.rate || 0.7;
+  document.getElementById('rateVal').textContent = rateName(+rate.value);
   rate.addEventListener('input', function (e) {
     cfg.rate = +e.target.value; window.Speech.cfg.rate = cfg.rate;
-    document.getElementById('rateVal').textContent = e.target.value;
+    document.getElementById('rateVal').textContent = rateName(cfg.rate);
     save(KEY_CFG, cfg);
   });
+  /* 放開滑桿就唸一次給你聽，不然得自己去按試聽才知道調成什麼樣 */
+  rate.addEventListener('change', function () { window.Speech.saySym('ㄅ'); });
   var modeSel = document.getElementById('modeSel');
   modeSel.value = cfg.mode || 'moe';
   modeSel.addEventListener('change', function (e) {
