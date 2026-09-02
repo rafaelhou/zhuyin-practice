@@ -11,6 +11,7 @@
   'use strict';
 
   var SYMBOLS = window.SYMBOLS, GROUPS = window.GROUPS, GAMES = window.GAMES;
+  var BOOK_UNITS = window.BOOK_UNITS || [];
   var LOOKALIKE = window.LOOKALIKE, SOUNDALIKE = window.SOUNDALIKE;
   var SPELL = window.SPELL, TONES = window.TONES;
   var TONE_MARKS = window.TONE_MARKS, TONE_NAMES = window.TONE_NAMES;
@@ -54,24 +55,53 @@
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-  /* 預設只開前兩組（八個符號）。剛開始學的孩子，這樣選項才不會全是沒看過的東西。 */
-  var cfg = load(KEY_CFG, { groups: [0, 1], voice: '', rate: 0.7, mode: 'moe' });
+  /* 預設照課本順序、開前兩課。剛開始學的孩子，這樣選項才不會全是沒看過的東西。
+     order 兩種：'book' 照學校課本的故事單元、'bopomofo' 照 ㄅㄆㄇㄈ 傳統順序。
+     兩種各自記住選了哪幾組（sel），換來換去不會把對方的選擇洗掉。 */
+  var cfg = load(KEY_CFG, {
+    order: 'book',
+    sel: { book: [0, 1], bopomofo: [0, 1] },
+    voice: '', rate: 0.7, mode: 'moe'
+  });
   var stats = load(KEY_STAT, {});     // sym -> {r: 對, w: 錯}
   var known = load(KEY_KNOWN, {});    // sym -> true（孩子自己按「我記得了」）
-
-  if (!cfg.groups || !cfg.groups.length) cfg.groups = [0];
 
   /* 一次性遷移。改動預設值時一定要想到「已經存過設定的人」——
      不遷移的話他們重新整理仍是舊行為，會以為新功能沒生效。
        v2：教育部錄音是後來才加的，舊設定的 mode 一定是合成語音的某一種，
            而那是在「只有合成語音可選」的前提下做的選擇。
        v3：語速預設從 0.85 調慢成 0.7。0.85 這個值其實沒真的被當成 0.85 用過——
-           播錄音那條路徑當時多加了 0.15，等於一直在用原速，所以直接改掉。 */
-  if (!cfg.v || cfg.v < 3) {
+           播錄音那條路徑當時多加了 0.15，等於一直在用原速，所以直接改掉。
+       v4：加了「照課本順序」。舊設定只有 cfg.groups（ㄅㄆㄇ 的組別），
+           搬進 sel.bopomofo 保留，並切到課本順序——那才是他實際在學的。 */
+  if (!cfg.v || cfg.v < 4) {
     if (!cfg.v) cfg.mode = 'moe';
     if (!cfg.rate || cfg.rate === 0.85) cfg.rate = 0.7;
-    cfg.v = 3;
+    if (!cfg.sel) {
+      cfg.sel = { book: [0, 1], bopomofo: (cfg.groups && cfg.groups.length) ? cfg.groups : [0, 1] };
+      delete cfg.groups;
+    }
+    if (!cfg.order) cfg.order = 'book';
+    cfg.v = 4;
     save(KEY_CFG, cfg);
+  }
+
+  /* ── 分組：兩種順序共用同一套邏輯 ───────────────────────
+     GROUPS 與 BOOK_UNITS 的元素形狀一樣（{id, name, syms}），
+     所以下面所有東西只認 syms，不管它是第幾組還是第幾課。 */
+  function units() { return cfg.order === 'book' ? BOOK_UNITS : GROUPS; }
+  function selected() {
+    var s = (cfg.sel && cfg.sel[cfg.order]) || [];
+    /* 至少留一組，不然一題都出不了 */
+    return s.length ? s : [units()[0].id];
+  }
+  function setSelected(ids) {
+    cfg.sel = cfg.sel || {};
+    cfg.sel[cfg.order] = ids;
+    save(KEY_CFG, cfg);
+  }
+  function unitLabel(u) {
+    return cfg.order === 'book' ? (u.no + '　' + u.name) : u.name;
   }
 
   window.Speech.cfg.rate = cfg.rate || 0.7;
@@ -86,13 +116,17 @@
   }
 
   /* 目前開啟的符號 */
-  function activeSyms() {
-    return SYMBOLS.filter(function (d) { return cfg.groups.indexOf(d.g) >= 0; });
-  }
   function activeSet() {
-    var m = {};
-    activeSyms().forEach(function (d) { m[d.s] = 1; });
+    var m = {}, sel = selected();
+    units().forEach(function (u) {
+      if (sel.indexOf(u.id) < 0) return;
+      u.syms.forEach(function (s) { if (SYM_MAP[s]) m[s] = 1; });
+    });
     return m;
+  }
+  function activeSyms() {
+    var m = activeSet();
+    return SYMBOLS.filter(function (d) { return m[d.s]; });
   }
   /* 這個遊戲現在湊得出題目嗎？
      不寫死「學到第幾組就開」，直接拿目前學過的符號去題庫裡算——
@@ -176,6 +210,26 @@
   }
 
   // ══════════════ 首頁 ══════════════
+  /* 課次有十四個，全部攤開會把遊戲磚擠到螢幕外（實測手機要捲 714px 才看到第一個遊戲）。
+     這是家長設定一次的東西，孩子每次進來不需要看到，所以預設收起來只留一行摘要。 */
+  var scopeOpen = false;
+
+  function scopeSummary() {
+    var sel = selected().slice().sort(function (a, b) { return a - b; });
+    var us = units();
+    var isBook = cfg.order === 'book';
+    /* 從第一個開始連續選到某一課，就講「學到第幾課」，那是最常見的情況 */
+    var continuous = sel.length && sel[0] === us[0].id &&
+                     sel.every(function (id, i) { return id === sel[0] + i; });
+    if (continuous) {
+      var last = us.filter(function (u) { return u.id === sel[sel.length - 1]; })[0];
+      if (!last) return sel.length + (isBook ? ' 課' : ' 組');
+      return isBook ? '學到第 ' + last.no + ' 課　' + last.name
+                    : '學到 ' + last.name;
+    }
+    return '選了 ' + sel.length + (isBook ? ' 課' : ' 組');
+  }
+
   function renderHome() {
     var n = activeSyms().length;
     var voiceWarn = window.Speech.missing()
@@ -183,11 +237,23 @@
         '其他遊戲不受影響。想要有聲音的話，換用 Chrome 或 Edge 再開一次。</div>'
       : '';
 
-    var chips = GROUPS.map(function (g) {
-      var on = cfg.groups.indexOf(g.id) >= 0;
-      return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-g="' + g.id + '" ' +
-             'aria-pressed="' + on + '">' + esc(g.name) + '</button>';
+    var sel = selected();
+    var chips = units().map(function (g) {
+      var on = sel.indexOf(g.id) >= 0;
+      /* ㄅㄆㄇ 那邊的組名本身就是符號串，再列一次會變成「ㄅㄆㄇㄈㄅㄆㄇㄈ」 */
+      var syms = g.syms.join('');
+      var sub = (g.name === syms) ? '' : '<small>' + esc(syms) + '</small>';
+      return '<button type="button" class="chip' + (on ? ' on' : '') + (g.unsure ? ' unsure' : '') +
+             (sub ? '' : ' plain') +
+             '" data-g="' + g.id + '" aria-pressed="' + on + '">' +
+             '<span>' + esc(unitLabel(g)) + '</span>' + sub + '</button>';
     }).join('');
+
+    var orderPick =
+      '<div class="orderpick" id="orderPick">' +
+        '<button type="button" class="ochip' + (cfg.order === 'book' ? ' on' : '') + '" data-order="book">照學校課本</button>' +
+        '<button type="button" class="ochip' + (cfg.order === 'bopomofo' ? ' on' : '') + '" data-order="bopomofo">照 ㄅㄆㄇㄈ</button>' +
+      '</div>';
 
     var tiles = GAMES.map(function (g) {
       var locked = !canPlay(g.id);
@@ -203,39 +269,75 @@
     app.innerHTML =
       voiceWarn +
       '<section class="scope">' +
-        '<h2>學到哪裡了？</h2>' +
-        '<p class="anote">點亮老師已經教過的那幾組，題目只會出這裡面的。現在有 <b id="scnt">' + n + '</b> 個符號。</p>' +
-        '<div class="chips" id="chips">' + chips + '</div>' +
-        '<div class="acts">' +
-          '<button type="button" class="btn ghost" id="selAll">全部打開</button>' +
-          '<button type="button" class="btn ghost" id="selFirst">只留第一組</button>' +
-        '</div>' +
+        '<button type="button" class="scopebar' + (scopeOpen ? ' open' : '') + '" id="scopeBar">' +
+          '<span class="sway">' + (cfg.order === 'book' ? '📖 照學校課本' : '🔤 照 ㄅㄆㄇㄈ') + '</span>' +
+          '<span class="ssum">' + esc(scopeSummary()) + '</span>' +
+          '<span class="scnt2"><b id="scnt">' + n + '</b> 個符號</span>' +
+          '<span class="sarrow">' + (scopeOpen ? '▲' : '更改') + '</span>' +
+        '</button>' +
+        (scopeOpen ?
+          '<div class="scopebody">' +
+            '<h2>學到哪裡了？</h2>' +
+            orderPick +
+            '<p class="anote">點亮老師已經教過的，題目只會出這裡面的。</p>' +
+            '<div class="chips" id="chips">' + chips + '</div>' +
+            '<div class="acts">' +
+              '<button type="button" class="btn ghost" id="selAll">全部打開</button>' +
+              '<button type="button" class="btn ghost" id="selFirst">' +
+                (cfg.order === 'book' ? '只留第一課' : '只留第一組') + '</button>' +
+            '</div>' +
+          '</div>' : '') +
       '</section>' +
       '<div class="grid">' + tiles + '</div>';
+
+    document.getElementById('scopeBar').addEventListener('click', function () {
+      scopeOpen = !scopeOpen;
+      renderHome();
+    });
+
+    if (!scopeOpen) {
+      /* 收起來的時候底下那些節點不存在，後面的綁定要跳過 */
+      bindTiles();
+      return;
+    }
+
+    document.getElementById('orderPick').addEventListener('click', function (e) {
+      var b = e.target.closest('.ochip'); if (!b) return;
+      cfg.order = b.dataset.order;
+      save(KEY_CFG, cfg);
+      renderHome();
+    });
 
     document.getElementById('chips').addEventListener('click', function (e) {
       var b = e.target.closest('.chip'); if (!b) return;
       var g = +b.dataset.g;
-      var i = cfg.groups.indexOf(g);
+      var cur = selected().slice();
+      var i = cur.indexOf(g);
       if (i >= 0) {
-        if (cfg.groups.length === 1) return;   // 至少要留一組，不然沒題目可出
-        cfg.groups.splice(i, 1);
-      } else cfg.groups.push(g);
-      save(KEY_CFG, cfg);
+        if (cur.length === 1) return;   // 至少要留一組，不然沒題目可出
+        cur.splice(i, 1);
+      } else cur.push(g);
+      setSelected(cur);
       renderHome();
     });
     document.getElementById('selAll').addEventListener('click', function () {
-      cfg.groups = GROUPS.map(function (g) { return g.id; });
-      save(KEY_CFG, cfg); renderHome();
+      setSelected(units().map(function (g) { return g.id; }));
+      renderHome();
     });
     document.getElementById('selFirst').addEventListener('click', function () {
-      cfg.groups = [0]; save(KEY_CFG, cfg); renderHome();
+      setSelected([units()[0].id]);
+      renderHome();
     });
 
+    bindTiles();
+  }
+
+  function bindTiles() {
     app.querySelector('.grid').addEventListener('click', function (e) {
       var b = e.target.closest('.tile'); if (!b) return;
       if (b.dataset.locked) {
-        alert(b.dataset.locked + '。\n上面「學到哪裡了」多點亮幾組，它就會打開。');
+        alert(b.dataset.locked + '。\n上面按「更改」，多點亮幾' +
+              (cfg.order === 'book' ? '課' : '組') + '，它就會打開。');
         return;
       }
       go(b.dataset.go);
@@ -248,13 +350,15 @@
   function renderLearn() {
     if (learnIdx >= 0) return renderLearnOne();
 
-    var html = '<p class="lead">點一個符號，聽聽看它怎麼唸。<b>還沒學到的組是淡的</b>，但一樣可以點進去看。</p>';
+    var html = '<p class="lead">點一個符號，聽聽看它怎麼唸。<b>還沒學到的是淡的</b>，但一樣可以點進去看。</p>';
 
-    GROUPS.forEach(function (g) {
-      var on = cfg.groups.indexOf(g.id) >= 0;
+    /* 圖鑑也照當前的順序排——照課本看的時候，就要跟課本的課次一致 */
+    var sel = selected();
+    units().forEach(function (g) {
+      var on = sel.indexOf(g.id) >= 0;
       html += '<section class="area" style="' + (on ? '' : 'opacity:.55') + '">' +
               '<h2 style="font-size:.95rem;color:var(--muted);margin:1.2rem 0 .4rem">' +
-              esc(g.name) + (on ? '' : ' · 還沒學到') + '</h2><div class="cards">';
+              esc(unitLabel(g)) + (on ? '' : ' · 還沒學到') + '</h2><div class="cards">';
       g.syms.forEach(function (s) {
         var d = SYM_MAP[s];
         var st = stats[s] || { r: 0, w: 0 };
@@ -523,7 +627,14 @@
     d.zy.split('').forEach(function (ch) { if (SYM_MAP[ch]) block[ch] = 1; });
     delete block[d.s];
 
-    var d2 = Math.min(3, Math.max(1, pool.length - 1));
+    /* 能拿來當干擾的，是「學過的」扣掉「答案本身」再扣掉「block（會造成雙正解的）」。
+       只用 pool.length - 1 會算多：課本第一課才 ㄚㄅㄇㄠ 四個，出「爸爸」時
+       ㄚ 被 block 掉，實際只剩兩個可用，湊第三個就會去抓還沒學過的符號。 */
+    var act = activeSet();
+    var avail = Object.keys(act).filter(function (s) {
+      return s !== d.s && !block[s];
+    }).length;
+    var d2 = Math.min(3, Math.max(1, avail));
     var opts = shuffle([d.s].concat(distractors(d.s, d2, block)));
 
     /* 聲符問「開頭」；韻符不一定在開頭（鴨子是 ㄧㄚ），改問「裡面有」 */

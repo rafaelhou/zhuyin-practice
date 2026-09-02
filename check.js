@@ -23,6 +23,24 @@ function checkData() {
   ALL.filter(function (s, i) { return ALL.indexOf(s) !== i; })
      .forEach(function (s) { bad.push('符號重複：' + s); });
 
+  // 1.5 課本順序：也要剛好涵蓋 37 個符號，不重不漏
+  //     （這份是從課本照片判讀出來的，最容易出錯的就是漏字或重複）
+  if (window.BOOK_UNITS) {
+    var inBook = [];
+    window.BOOK_UNITS.forEach(function (u) {
+      if (!u.syms || !u.syms.length) bad.push('課本第「' + u.no + '」課沒有任何符號');
+      u.syms.forEach(function (s) {
+        inBook.push(s);
+        if (!MAP[s]) bad.push('課本第「' + u.no + '」課的 ' + s + ' 不是注音符號');
+      });
+    });
+    inBook.filter(function (s, i) { return inBook.indexOf(s) !== i; })
+          .forEach(function (s) { bad.push(s + ' 在課本順序裡出現不只一次'); });
+    ALL.forEach(function (s) {
+      if (inBook.indexOf(s) < 0) bad.push(s + ' 沒有被分到任何一課');
+    });
+  }
+
   // 2. 每個符號都要屬於某一組，組別內容要對得上
   var inGroups = [];
   window.GROUPS.forEach(function (g) {
@@ -129,13 +147,37 @@ var T = (function () {
     spoken: spoken,
     home: function () { var b = document.getElementById('back'); if (b && !b.hidden) b.click(); },
 
+    /* 範圍選擇預設是收起來的，chip 根本不在 DOM 裡。
+       要動範圍之前一定要先展開，不然 setGroups 會靜靜地什麼都沒做，
+       然後每一題都誤報「超出已學範圍」。 */
+    openScope: function () {
+      this.home();
+      if (!document.querySelector('.chips')) {
+        var b = document.getElementById('scopeBar');
+        if (b) b.click();
+      }
+    },
+    /* 目前畫面上那排 chip 對應的分組（照課本 or 照 ㄅㄆㄇㄈ） */
+    unitsNow: function () {
+      var cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem('zy-cfg') || '{}'); } catch (e) {}
+      return cfg.order === 'bopomofo' ? window.GROUPS : window.BOOK_UNITS;
+    },
+    /* order 可傳 'book' / 'bopomofo' 先切順序再選組 */
+    setOrder: function (order) {
+      hook();
+      this.openScope();
+      var b = $$('.ochip').filter(function (x) { return x.dataset.order === order; })[0];
+      if (b && !b.classList.contains('on')) b.click();
+      return (JSON.parse(localStorage.getItem('zy-cfg') || '{}')).order;
+    },
     setGroups: function (ids) {
       hook();
-      this.home();
+      this.openScope();
       /* 先開該開的、再關該關的。反過來做會卡住——
          程式規定至少留一組，關到剩一組時那一組就關不掉了。 */
       for (var pass = 0; pass < 2; pass++) {
-        for (var i = 0; i < 14; i++) {
+        for (var i = 0; i < 20; i++) {   // 課本有十四課，切換次數要夠
           var chips = $$('.chip');
           var wrong = null;
           for (var j = 0; j < chips.length; j++) {
@@ -152,7 +194,7 @@ var T = (function () {
     play: function (game, groups, rounds) {
       hook();
       var active = {};
-      window.GROUPS.filter(function (g) { return groups.indexOf(g.id) >= 0; })
+      this.unitsNow().filter(function (g) { return groups.indexOf(g.id) >= 0; })
         .forEach(function (g) { g.syms.forEach(function (s) { active[s] = 1; }); });
 
       var issues = [], n = 0;
@@ -228,18 +270,23 @@ var T = (function () {
 function checkAll() {
   var games = ['listen', 'pic', 'look', 'sound', 'spell', 'tone'];
   var scopes = [
-    ['全部 11 組', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 4],
-    ['只有 ㄅㄆㄇㄈ', [0], 3],
-    ['預設前兩組', [0, 1], 3],
-    ['ㄅㄆㄇㄈ+ㄚㄛㄜㄝ', [0, 7], 3],
-    ['只有 ㄦ', [10], 2],
-    ['全部韻符', [7, 8, 9, 10], 3]
+    ['ㄅㄆㄇ／全部 11 組', 'bopomofo', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 4],
+    ['ㄅㄆㄇ／只有 ㄅㄆㄇㄈ', 'bopomofo', [0], 3],
+    ['ㄅㄆㄇ／前兩組', 'bopomofo', [0, 1], 3],
+    ['ㄅㄆㄇ／只有 ㄦ', 'bopomofo', [10], 2],
+    ['ㄅㄆㄇ／全部韻符', 'bopomofo', [7, 8, 9, 10], 3],
+    ['課本／全部 14 課', 'book', [0,1,2,3,4,5,6,7,8,9,10,11,12,13], 4],
+    ['課本／只有第一課', 'book', [0], 3],
+    ['課本／前兩課（預設）', 'book', [0, 1], 3],
+    ['課本／第八課（只有 ㄏ）', 'book', [7], 2],
+    ['課本／前七課', 'book', [0, 1, 2, 3, 4, 5, 6], 3]
   ];
   var all = [], total = 0;
   scopes.forEach(function (sc) {
-    var g = T.setGroups(sc[1]);
+    T.setOrder(sc[1]);
+    var g = T.setGroups(sc[2]);
     var line = games.map(function (x) {
-      var r = T.play(x, g, sc[2]);
+      var r = T.play(x, g, sc[3]);
       total += r.questions;
       r.issues.forEach(function (i) { i.scope = sc[0]; i.game = x; all.push(i); });
       return r.locked ? x + ':鎖' : x + ':' + r.questions + (r.issues.length ? '⚠' : '✓');

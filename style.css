@@ -81,19 +81,61 @@ main { max-width: 780px; margin: 0 auto; padding: 1rem .9rem 2.5rem; }
 }
 .warn b { color: #b8722a; }
 
-/* ── 學到哪裡了：組別選擇 ── */
+/* ── 學到哪裡了：收合式的範圍選擇 ── */
+.scopebar {
+  width: 100%; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  padding: .6rem .8rem; margin-bottom: .6rem;
+  background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+  font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.scopebar:hover { border-color: var(--brand); }
+.scopebar.open { border-color: var(--brand); background: #f5fbf9; }
+.scopebar .sway { font-weight: 700; font-size: .9rem; color: var(--brand-d); }
+.scopebar .ssum { flex: 1; font-weight: 700; font-size: .92rem; min-width: 8rem; }
+.scopebar .scnt2 { font-size: .82rem; color: var(--muted); }
+.scopebar .scnt2 b { color: var(--brand-d); }
+.scopebar .sarrow {
+  font-size: .8rem; color: var(--brand-d); font-weight: 700;
+  border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem;
+}
+.scopebody {
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--r);
+  padding: .9rem .8rem; margin-bottom: 1rem;
+}
+.scopebody h2 { margin-top: 0; }
+
 .scope { margin: 0 0 1.4rem; }
 .scope h2 { font-size: 1rem; margin: 0 0 .1rem; font-weight: 800; }
 .scope .anote { color: var(--muted); font-size: .86rem; margin: 0 0 .6rem; }
+/* 順序切換：照學校課本 or 照 ㄅㄆㄇㄈ */
+.orderpick { display: flex; gap: .4rem; margin: 0 0 .6rem; }
+.ochip {
+  font: inherit; font-weight: 700; font-size: .88rem;
+  padding: .35rem .8rem; border-radius: 999px; cursor: pointer;
+  background: var(--card); color: var(--muted); border: 2px solid var(--line);
+}
+.ochip.on { background: var(--brand-d); color: #fff; border-color: var(--brand-d); }
+.ochip:hover { border-color: var(--brand); }
+
 .chips { display: flex; flex-wrap: wrap; gap: .45rem; }
 .chip {
-  font: inherit; font-family: var(--zy-font); font-weight: 700;
+  font: inherit; font-weight: 700;
   padding: .42rem .7rem; border-radius: 999px; cursor: pointer;
   background: var(--card); color: var(--muted);
   border: 2px solid var(--line);
-  letter-spacing: .06em;
   transition: background .12s, color .12s, border-color .12s;
+  display: inline-flex; flex-direction: column; align-items: center; line-height: 1.3;
 }
+/* 沒有副標的（ㄅㄆㄇ 的組名本身就是符號）就用注音字型排主標 */
+.chip.plain > span { font-family: var(--zy-font); letter-spacing: .06em; }
+/* 課次底下那行小字是這一課的符號，用注音字型排 */
+.chip small {
+  font-family: var(--zy-font); font-size: .78rem; font-weight: 600;
+  letter-spacing: .08em; opacity: .75;
+}
+.chip.on small { opacity: .9; }
+/* 還沒跟課本核對過的那一組，標一個問號提醒 */
+.chip.unsure { border-style: dashed; }
 .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
 .chip:hover { border-color: var(--brand); }
 .scope .acts { margin-top: .55rem; display: flex; gap: .5rem; flex-wrap: wrap; }
