@@ -53,16 +53,35 @@
     return voices.filter(isTW)[0] || zhVoices()[0] || null;
   }
 
+  /* opt.repeat：唸幾次，opt.gap：中間隔多久（毫秒）。
+     「第幾聲」那一關唸的是單個漢字，一個音節再怎麼放慢也就半秒，
+     而那一關偏偏是純聽力——聽一次根本來不及分辨聲調，所以要唸兩次。
+     用 onend 接續而不是 setTimeout 排程：say() 開頭會 cancel，
+     排程的話第二次可能反而把第一次砍掉。 */
   function say(text, opt) {
     if (!('speechSynthesis' in window) || !text) return false;
     opt = opt || {};
+    var times = Math.max(1, opt.repeat || 1);
+    var gap = opt.gap || 500;
+    var done = 0;
+
     speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-TW';
-    u.rate = opt.rate || cfg.rate;
-    var v = pick();
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
+
+    function once() {
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      u.rate = opt.rate || cfg.rate;
+      var v = pick();
+      if (v) u.voice = v;
+      if (times > 1) {
+        u.onend = function () {
+          done++;
+          if (done < times) setTimeout(once, gap);
+        };
+      }
+      speechSynthesis.speak(u);
+    }
+    once();
     return true;
   }
 

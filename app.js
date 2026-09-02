@@ -579,10 +579,15 @@
       ? '<button type="button" class="speaker" id="spk"><span class="txt">' + esc(fallbackText) + '</span></button>'
       : '<button type="button" class="speaker" id="spk">🔊</button>';
   }
-  function bindSpeaker(fn) {
+  /* ms：喇叭「播放中」的動畫要維持多久。唸兩次的關卡要拉長，
+     不然動畫早就停了聲音還在播，看起來像壞掉。 */
+  function bindSpeaker(fn, ms) {
     var b = document.getElementById('spk');
     if (!b) return;
-    b.addEventListener('click', function () { b.classList.add('playing'); fn(); setTimeout(function () { b.classList.remove('playing'); }, 900); });
+    b.addEventListener('click', function () {
+      b.classList.add('playing'); fn();
+      setTimeout(function () { b.classList.remove('playing'); }, ms || 900);
+    });
     setTimeout(fn, 300);   // 進題目自動唸一次
   }
 
@@ -792,14 +797,27 @@
       missKey: answer,
       tip: '聽到的是「' + x.words[ti] + '」，' + TONE_NAMES[ti] + '。',
       html: '<p class="ask">聽到的是哪一個？</p>' +
+            '<p class="center small dim" style="margin:-.6rem 0 .8rem">會唸兩次，聽不清楚可以再按喇叭</p>' +
             speakerHTML(x.words[ti]) +
             '<div class="opts four">' + opts.map(function (o, i) {
               return '<button type="button" class="opt" data-v="' + esc(o) + '">' +
                      '<span class="zy">' + esc(o) + '</span>' +
                      '<span class="lbl">' + TONE_NAMES[i] + '</span></button>';
             }).join('') + '</div>',
-      onMount: function () { bindSpeaker(function () { window.Speech.sayWord(x.words[ti]); }); },
-      sayOnAnswer: function () { setTimeout(function () { window.Speech.sayWord(x.words[ti]); }, 350); }
+      /* 這一關唸的是單個漢字，一個音節太短，聽一次分不出聲調。
+         唸兩次、中間停一下，而且比其他關再慢一點。 */
+      onMount: function () { bindSpeaker(function () { window.Speech.sayWord(x.words[ti], toneOpt()); }, 2600); },
+      sayOnAnswer: function () { setTimeout(function () { window.Speech.sayWord(x.words[ti], toneOpt()); }, 350); }
+    };
+  }
+
+  /* 第幾聲專用的發音設定：在家長設定的語速之上再放慢一成五，並唸兩次。
+     下限 0.3 —— 合成語音再低下去會糊掉，反而更難聽出聲調。 */
+  function toneOpt() {
+    return {
+      repeat: 2,
+      gap: 650,
+      rate: Math.max(0.3, (window.Speech.cfg.rate || 0.7) * 0.85)
     };
   }
 
