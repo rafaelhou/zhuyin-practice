@@ -133,8 +133,9 @@ var T = (function () {
      因為 speech.js 會把 Audio 物件快取起來，攔建構函式的話，
      測試開始前已經播過的那些符號就漏掉了。 */
   function hook() {
-    if (window.__zySpeakHooked) return;
-    window.__zySpeakHooked = true;
+    /* 每次貼上 check.js 都要重新綁到「這一份」的 spoken。
+       之前這裡有個 __zySpeakHooked 守衛，結果第二次貼上時攔截還推給上一份的陣列，
+       spoken 永遠是空的，於是每一題都誤報「按了喇叭卻沒發音」。 */
     speechSynthesis.speak = function (u) { spoken.push(u.text); };
     HTMLMediaElement.prototype.play = function () {
       spoken.push(this.getAttribute('src') || this.src || 'audio');
